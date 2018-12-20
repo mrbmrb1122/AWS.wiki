@@ -1,5 +1,5 @@
 # DynamoDB Examples:
-
+- Amazon generated
 ```java
 
 package com.amazonaws.samples;
@@ -122,6 +122,101 @@ public class AmazonDynamoDBSample {
     }
 
 }
+```
 
+Different Example:
+```Java
+package com.amazonaws.samples;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import com.amazonaws.AmazonClientException;
+import com.amazonaws.auth.profile.ProfileCredentialsProvider;
+import com.amazonaws.services.dynamodbv2.AmazonDynamoDB;
+import com.amazonaws.services.dynamodbv2.AmazonDynamoDBClient;
+import com.amazonaws.services.dynamodbv2.AmazonDynamoDBClientBuilder;
+import com.amazonaws.services.dynamodbv2.model.AttributeDefinition;
+import com.amazonaws.services.dynamodbv2.model.AttributeValue;
+import com.amazonaws.services.dynamodbv2.model.ComparisonOperator;
+import com.amazonaws.services.dynamodbv2.model.Condition;
+import com.amazonaws.services.dynamodbv2.model.CreateTableRequest;
+import com.amazonaws.services.dynamodbv2.model.KeySchemaElement;
+import com.amazonaws.services.dynamodbv2.model.KeyType;
+import com.amazonaws.services.dynamodbv2.model.ProvisionedThroughput;
+import com.amazonaws.services.dynamodbv2.model.PutItemRequest;
+import com.amazonaws.services.dynamodbv2.model.PutItemResult;
+import com.amazonaws.services.dynamodbv2.model.ScalarAttributeType;
+import com.amazonaws.services.dynamodbv2.model.ScanRequest;
+import com.amazonaws.services.dynamodbv2.model.ScanResult;
+import com.amazonaws.services.dynamodbv2.util.TableUtils;
+import com.amazonaws.services.dynamodbv2.util.TableUtils.TableNeverTransitionedToStateException;
+
+public class DynamoDBTable {
+	
+	static AmazonDynamoDB dynamoDB; 
+
+	public static void main(String[] args) {
+		
+		ProfileCredentialsProvider credentialsProvider = new ProfileCredentialsProvider();
+		try {
+			credentialsProvider.getCredentials();
+		} catch (Exception e) {
+			throw new AmazonClientException("Cannot load the credentials from the credential profiles file. "
+					+ "Please make sure that your credentials file is at the correct "
+					+ "location (C:\\Users\\XXXX\\.aws\\credentials), and is in valid format.", e);
+		}
+		
+		dynamoDB= AmazonDynamoDBClientBuilder.standard().withCredentials(credentialsProvider).withRegion("us-east-1").build();
+		
+		String tableName= "Students";
+		
+		CreateTableRequest createTableRequest = new CreateTableRequest().withTableName(tableName)
+                .withKeySchema(new KeySchemaElement().withAttributeName("name").withKeyType(KeyType.HASH))
+                .withAttributeDefinitions(new AttributeDefinition().withAttributeName("name").withAttributeType(ScalarAttributeType.S))
+                .withProvisionedThroughput(new ProvisionedThroughput().withReadCapacityUnits(1L).withWriteCapacityUnits(1L));
+		
+		TableUtils.createTableIfNotExists(dynamoDB, createTableRequest);
+		try {
+			TableUtils.waitUntilActive(dynamoDB, tableName);
+		} catch (TableNeverTransitionedToStateException e) {
+			System.out.println(e);
+			e.printStackTrace();
+		} catch (InterruptedException e) {
+			System.out.println(e);
+			e.printStackTrace();
+		}
+		
+		Map<String, AttributeValue> item = new HashMap<String, AttributeValue>();
+	    item.put("name", new AttributeValue("Ted's Excellent Adventure"));
+	    item.put("year", new AttributeValue().withN(Integer.toString(1989)));
+	    item.put("rating", new AttributeValue("****"));
+	    item.put("fans", new AttributeValue().withSS( "James", "Sara"));
+	    item.put("Hero", new AttributeValue("Jacky Chan"));
+		
+	    PutItemRequest itemRequest= new PutItemRequest(tableName , item);
+	    PutItemResult putItemResult =dynamoDB.putItem(itemRequest);
+	    System.out.println(putItemResult);
+	    
+	    // Scan items 
+	    ScanRequest scanReq= new ScanRequest(tableName);
+	    ScanResult scanResult= dynamoDB.scan(scanReq);
+	    System.out.println(scanResult);
+	    
+	    // Scan items for movies with a year attribute greater than 1985
+	    HashMap<String, Condition> scanFilter = new HashMap<String, Condition>();
+        Condition condition = new Condition()
+            .withComparisonOperator(ComparisonOperator.GT.toString())
+            .withAttributeValueList(new AttributeValue().withN("1985"));
+        scanFilter.put("year", condition);
+        
+        scanReq= new ScanRequest(tableName).withScanFilter(scanFilter);
+	    scanResult= dynamoDB.scan(scanReq);
+	    System.out.println(scanResult);
+		
+
+	}
+
+}
 
 ```
