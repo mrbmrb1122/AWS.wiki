@@ -1,4 +1,9 @@
 # DynamoDB Examples:
+
+- Different DynamoDBMappper examples:<br/>
+https://github.com/aws-samples/aws-dynamodb-examples/tree/master/src/main/java/com/amazonaws/codesamples/datamodeling
+
+
 - Amazon generated
 ```java
 
